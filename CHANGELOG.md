@@ -27,6 +27,20 @@ records. Prepare them as a minor release; the published 0.1.3 tag is unchanged.
 - Remove stale optional CSV files when exporting a result without S2 or label
   validation under the same prefix. Keep unrelated files and other prefixes.
 - Return an empty pairwise table for one criterion.
+- Raise `ValueError` when weights cannot be derived instead of reporting equal
+  weights `1/m`: when every regression coefficient is zero (e.g. a symmetric
+  COMET model with the ESP in the centre of the domain) or when no criterion
+  changes the score in the local sweep. Article results are unchanged.
+- Normalise COMET criteria by the characteristic-value range of the model in the
+  weight regression. Analysis `bounds` narrower than the grid previously changed
+  the weights of the same model. `esp_comet` models, where both ranges coincide,
+  and the article results are unchanged. `grid_regression_weights` uses the grid
+  range when `bounds` is omitted.
+- Correct the citation of Więckowski et al. (2023): the DOI
+  10.1142/S0219622022500948 is *Application of multi-criteria decision analysis
+  to identify global and local importance weights of decision criteria* and
+  includes B. Paradowski. Cite Saltelli (2002) for the sampling scheme and S2,
+  and Więckowski et al. (2025) for ESP-COMET with multiple ESPs.
 
 ### Added
 
@@ -58,8 +72,25 @@ records. Prepare them as a minor release; the published 0.1.3 tag is unchanged.
 - Keep `saltelli` as the compatibility default and select it explicitly in article
   scripts/tests. New examples select `sobol`. Import the legacy sampler lazily.
 - Cite the software while the SoftwareX article is unpublished.
+- Breaking: a custom callable now requires `weights=...`. The Sensitivity
+  Discrepancy Report checks the weights a model declares (KES 2026, Section
+  6.4); the former fallback to regression weights on a uniform sample is
+  removed because it is not the method of the source articles and could differ
+  strongly from characteristic-object weights. `r2_samples` remains an
+  auxiliary measure and no longer produces weights.
 
 ### Migration
+
+Pass declared weights to a custom callable, or pass a COMET model directly
+instead of wrapping it in a function:
+
+```python
+# before
+SobolStudy(score, bounds=bounds)
+# after
+SobolStudy(score, bounds=bounds, weights=[0.3, 0.7])
+SobolStudy(comet_model)  # weights from the characteristic objects
+```
 
 Use explicit imports instead of relying on helper symbols from wildcard imports:
 

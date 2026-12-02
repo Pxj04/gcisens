@@ -44,7 +44,7 @@ from .sensitivity import (
     validate_seed,
 )
 from .validation import ValidationResult, validate_scores
-from .weights import RegressionWeights, regression_weights, validate_percent_step
+from .weights import linear_fit_r2, validate_percent_step
 
 logger = logging.getLogger("gcisens")
 
@@ -147,8 +147,8 @@ class SobolStudy:
     model : COMET, SPOTIS or callable
         The scoring model. pymcdm models are recognised automatically; a deterministic
         callable ``f(X) -> scores`` can be used with explicit ``bounds``. Its
-        score for a point must not depend on other rows in the batch. Without
-        input ``weights``, the study estimates weights by regression.
+        score for a point must not depend on other rows in the batch. A callable
+        needs the ``weights`` the model declares.
     bounds : ndarray of shape (m, 2), optional
         Criteria bounds. Not needed for models built with
         :func:`gcisens.esp_comet` / :func:`gcisens.esp_spotis` (metadata) or
@@ -156,7 +156,7 @@ class SobolStudy:
     criteria_names : list of str, optional
         Criteria names for all outputs; defaults to ``C1..Cm``.
     weights : ndarray, optional
-        Declared weights — required for SPOTIS, optional for callables.
+        Declared weights — required for SPOTIS and callables; not accepted for COMET.
     types : ndarray, optional
         Criteria types for SPOTIS (ignored when the model has an ESP).
     esps : ndarray of shape (k, m), optional
@@ -277,18 +277,16 @@ class SobolStudy:
         # 2. Declared weights + linear-fit quality (R^2).
         # ``r2_samples`` is a linear fit on one seeded uniform sample over the
         # bounds, computed the same way for every model so that studies can
-        # be compared. ``r2_fit`` is the R^2 of the fit that produced the
-        # reported weights (None when the weights are declared).
-        sample_fit = self._sample_regression(adapter, seed)
+        # be compared; it never produces weights. ``r2_fit`` is the R^2 of the
+        # fit that produced the reported weights (None when they are declared).
+        r2_samples = self._sample_r2(adapter, seed)
         declared = adapter.declared_weights()
         if declared is None:
-            # No declared weights (bare callable): report the regression
-            # weights from the uniform sample.
-            weights_arr, weights_source = sample_fit.weights, "regression (samples)"
-            r2_fit = sample_fit.r2
-        else:
-            weights_arr = np.asarray(declared.weights, dtype=float)
-            weights_source, r2_fit = declared.source, declared.r2
+            raise ValueError(
+                "The model declares no criteria weights; pass weights=... to SobolStudy"
+            )
+        weights_arr = np.asarray(declared.weights, dtype=float)
+        weights_source, r2_fit = declared.source, declared.r2
 
         # 3. Local weights at the reference point.
         local = None
@@ -310,14 +308,14 @@ class SobolStudy:
 
         metadata = self._run_metadata(seed)
         metadata["result_sha256"] = _result_digest(
-            views, sobol, point, r2_fit, float(sample_fit.r2), self.n_r2_samples, weights_source
+            views, sobol, point, r2_fit, r2_samples, self.n_r2_samples, weights_source
         )
         return StudyResult(
             views=views,
             sobol=sobol,
             diagnoses=diagnoses,
             r2_fit=None if r2_fit is None else float(r2_fit),
-            r2_samples=float(sample_fit.r2),
+            r2_samples=r2_samples,
             thresholds=self.thresholds,
             weights_source=weights_source,
             reference_point=point,
@@ -332,7 +330,7 @@ class SobolStudy:
         n_r2_samples = validate_integer(n_r2_samples, "n_r2_samples", minimum=minimum)
         return n_r2_samples
 
-    def _sample_regression(self, adapter, seed) -> RegressionWeights:
+    def _sample_r2(self, adapter, seed) -> float:
         """Linear fit on a seeded uniform sample over the bounds."""
         rng = np.random.default_rng(seed)
         X = rng.uniform(
@@ -340,7 +338,7 @@ class SobolStudy:
             adapter.bounds[:, 1],
             size=(self.n_r2_samples, adapter.n_criteria),
         )
-        return regression_weights(X, adapter.scores(X), adapter.bounds)
+        return linear_fit_r2(X, adapter.scores(X), adapter.bounds)
 
     def _run_metadata(self, seed) -> dict:
         """Capture model inputs and environment at run time."""
@@ -412,12 +410,12 @@ class StudyResult:
     sobol: SobolIndices
     diagnoses: tuple[CriterionDiagnosis, ...]
     #: R^2 of the fit behind the reported weights: the characteristic-object
-    #: regression for COMET, the sample regression for a callable without
-    #: weights, ``None`` for declared weights (SPOTIS).
+    #: regression for COMET, ``None`` for declared weights (SPOTIS, callables).
     r2_fit: float | None = None
     #: R^2 of a linear fit on one uniform sample over the bounds; computed the
     #: same way for every model, so use it to compare studies. Studies with
-    #: the same ``seed`` and ``bounds`` share the sample points.
+    #: the same ``seed`` and ``bounds`` share the sample points. Auxiliary
+    #: only: it never produces weights and does not affect the diagnosis.
     r2_samples: float | None = None
     #: Thresholds the diagnoses were made with (also used for S2 significance).
     thresholds: DiagnosisThresholds = field(default_factory=DiagnosisThresholds)

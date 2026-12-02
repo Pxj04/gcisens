@@ -105,7 +105,7 @@ def _additive(X):
 
 def test_plot_surface_callable_model_marks_given_esps():
     bounds = np.array([[0.0, 10.0], [0.0, 5.0]])
-    result = SobolStudy(_additive, bounds=bounds, n_samples=32, seed=0).run()
+    result = SobolStudy(_additive, bounds=bounds, weights=[0.7, 0.3], n_samples=32, seed=0).run()
 
     without = result.plot_surface(criteria=(0, 1))
     with_esps = result.plot_surface(criteria=(0, 1), esps=[[7, 2], [3, 4]])
@@ -119,7 +119,9 @@ def test_plot_surface_callable_model_marks_given_esps():
 
 def test_plot_surface_callable_model_uses_study_esps():
     bounds = np.array([[0.0, 10.0], [0.0, 5.0]])
-    result = SobolStudy(_additive, bounds=bounds, esps=[[7, 2]], n_samples=32, seed=0).run()
+    result = SobolStudy(
+        _additive, bounds=bounds, weights=[0.7, 0.3], esps=[[7, 2]], n_samples=32, seed=0
+    ).run()
 
     ax = result.plot_surface()
 

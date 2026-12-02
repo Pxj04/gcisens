@@ -113,7 +113,7 @@ def test_validate_rejects_wrong_number_of_columns():
 
 def test_validate_reports_comet_criterion_outside_bounds():
     model = esp_comet(
-        esps=[[0.5, 0.5]],
+        esps=[[0.3, 0.6]],
         bounds=[[0.0, 1.0], [0.0, 1.0]],
         criteria_names=["A", "B"],
     )
@@ -195,7 +195,7 @@ def test_public_entry_points_reject_invalid_bounds_rows(call):
 @pytest.mark.parametrize(
     "call",
     [
-        lambda: SobolStudy(lambda X: X[:, 0], bounds=[[0.0, 1.0]], n_samples=1),
+        lambda: SobolStudy(lambda X: X[:, 0], bounds=[[0.0, 1.0]], weights=[1.0], n_samples=1),
         lambda: sobol_analysis(lambda X: X[:, 0], [[0.0, 1.0]], ["A"], n_samples=1),
     ],
 )
@@ -207,7 +207,7 @@ def test_sampling_entry_points_reject_too_few_samples(call):
 @pytest.mark.parametrize(
     "call",
     [
-        lambda: SobolStudy(lambda X: X[:, 0], bounds=[[0.0, 1.0]], n_samples=30),
+        lambda: SobolStudy(lambda X: X[:, 0], bounds=[[0.0, 1.0]], weights=[1.0], n_samples=30),
         lambda: sobol_analysis(
             lambda X: X[:, 0],
             [[0.0, 1.0]],
@@ -230,6 +230,7 @@ def test_sobol_study_warns_once_for_non_power_of_two():
         SobolStudy(
             lambda X: X[:, 0],
             bounds=[[0.0, 1.0]],
+            weights=[1.0],
             n_samples=30,
             second_order=False,
         ).run()
@@ -249,6 +250,7 @@ def test_sobol_study_rejects_unknown_sampler_at_construction():
         SobolStudy(
             lambda X: X[:, 0],
             bounds=[[0.0, 1.0]],
+            weights=[1.0],
             n_samples=8,
             sampler="lhs",
         )

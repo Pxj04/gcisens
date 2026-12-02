@@ -64,18 +64,30 @@ def test_spotis_without_weights_raises(hr_setup):
         SobolStudy(model, n_samples=64)
 
 
-def test_callable_model_fallback(linear_model):
+def test_callable_model_requires_declared_weights(linear_model):
     score, bounds = linear_model
+    # The report checks weights the model declares; none are invented.
+    with pytest.raises(ValueError, match="need the criteria weights the model declares"):
+        SobolStudy(score, bounds=bounds, criteria_names=["A", "B"], n_samples=256, seed=0)
+
     result = SobolStudy(
-        score, bounds=bounds, criteria_names=["A", "B"], n_samples=256, seed=0
+        score, bounds=bounds, criteria_names=["A", "B"], weights=[0.7, 0.3], n_samples=256, seed=0
     ).run()
-    # Without declared weights the study reports regression-based ones.
-    assert result.weights_source == "regression (samples)"
-    np.testing.assert_allclose(result.weights, [0.7, 0.3], atol=0.01)
-    # The reported weights come from the sample fit, so both R^2 are that fit.
+    assert result.weights_source == "declared"
+    np.testing.assert_allclose(result.weights, [0.7, 0.3])
+    # Declared weights have no fit; r2_samples stays as an auxiliary measure.
+    assert result.r2_fit is None
     assert result.r2_samples > 0.99
-    assert result.r2_fit == result.r2_samples
-    assert result.r2 == result.r2_fit  # gcisens <= 0.1.3 compatibility alias
+    assert result.r2 == result.r2_samples  # gcisens <= 0.1.3 compatibility alias
+
+
+def test_comet_weights_ignore_narrower_study_bounds():
+    # Same model, narrower analysis bounds: the regression still runs on the
+    # characteristic objects normalised by their own range, so w is unchanged.
+    model = esp_comet(esps=[[3.0, 2.0]], bounds=[[0.0, 10.0], [0.0, 5.0]])
+    full = CometAdapter(model).declared_weights().weights
+    narrow = CometAdapter(model, bounds=[[0.0, 6.0], [0.0, 5.0]]).declared_weights().weights
+    np.testing.assert_allclose(narrow, full)
 
 
 def test_study_reports_bootstrap_configuration(linear_model):

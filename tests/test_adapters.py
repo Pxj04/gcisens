@@ -60,21 +60,24 @@ def test_spotis_adapter_declares_its_input_weights_without_fit():
     assert declared.r2 is None
 
 
-def test_callable_adapter_declares_nothing_without_weights():
-    adapter = CallableAdapter(lambda X: np.atleast_2d(X)[:, 0], bounds=BOUNDS)
+def test_callable_adapter_requires_declared_weights():
+    def model(X):
+        return np.atleast_2d(X)[:, 0]
 
-    assert adapter.declared_weights() is None
-    assert (
-        CallableAdapter(adapter.model, bounds=BOUNDS, weights=[0.5, 0.5]).declared_weights().source
-        == "declared"
+    with pytest.raises(ValueError, match="need the criteria weights the model declares"):
+        CallableAdapter(model, bounds=BOUNDS)
+    assert CallableAdapter(model, bounds=BOUNDS, weights=[0.5, 0.5]).declared_weights().source == (
+        "declared"
     )
 
 
 def test_adapters_expose_esps_and_grid_lines_for_plotting():
     comet = CometAdapter(FakeComet(esps=np.array([[7.0, 2.0]])))
     spotis = SpotisAdapter(FakeSpotis(esp=[7.0, 2.0]), weights=[0.5, 0.5])
-    bare = CallableAdapter(lambda X: np.atleast_2d(X)[:, 0], bounds=BOUNDS)
-    given = CallableAdapter(bare.model, bounds=BOUNDS, esps=[[1.0, 1.0], [9.0, 4.0]])
+    bare = CallableAdapter(lambda X: np.atleast_2d(X)[:, 0], bounds=BOUNDS, weights=[0.5, 0.5])
+    given = CallableAdapter(
+        bare.model, bounds=BOUNDS, weights=[0.5, 0.5], esps=[[1.0, 1.0], [9.0, 4.0]]
+    )
 
     np.testing.assert_array_equal(comet.esps, [[7.0, 2.0]])
     np.testing.assert_array_equal(spotis.esps, [[7.0, 2.0]])

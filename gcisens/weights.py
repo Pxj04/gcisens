@@ -40,19 +40,53 @@ def normalize_to_bounds(X: np.ndarray, bounds: np.ndarray) -> np.ndarray:
     return (X - lo) / rng
 
 
-def regression_weights(X: np.ndarray, y: np.ndarray, bounds: np.ndarray) -> RegressionWeights:
-    """Fit ``y ~ X`` (bounds-normalised) and return normalised |coef| weights."""
+def _linear_fit(X: np.ndarray, y: np.ndarray, bounds: np.ndarray):
+    """Fit ``y ~ X`` on bounds-normalised inputs; return the model and its R^2."""
     Xn = normalize_to_bounds(X, bounds)
     reg = LinearRegression()
     reg.fit(Xn, y)
+    return reg, float(reg.score(Xn, y))
+
+
+def linear_fit_r2(X: np.ndarray, y: np.ndarray, bounds: np.ndarray) -> float:
+    """R^2 of a linear fit of ``y`` on bounds-normalised ``X`` (no weights)."""
+    return _linear_fit(X, y, bounds)[1]
+
+
+#: Relative tolerance below which all regression coefficients count as zero
+#: (rounding noise of a symmetric model); see :func:`regression_weights`.
+ZERO_COEF_RTOL = 1e-12
+
+
+def regression_weights(X: np.ndarray, y: np.ndarray, bounds: np.ndarray) -> RegressionWeights:
+    """Fit ``y ~ X`` (bounds-normalised) and return normalised |coef| weights.
+
+    The weights are ``|a_i| / sum_j |a_j|`` (Sałabun et al., ISD 2025, eq. (2)).
+    They are undefined when every coefficient is zero; this raises
+    ``ValueError`` instead of inventing equal weights.
+
+    Numerical safeguard (not part of the source articles): a symmetric model
+    can return coefficients that are zero only up to float64 rounding (about
+    ``1e-16`` of the score standard deviation), and their ratios would be
+    noise. All coefficients are therefore treated as zero when
+    ``sum |a_j| <= ZERO_COEF_RTOL * std(y)``. The threshold sits about four
+    orders of magnitude above rounding noise and far below real coefficients.
+    It never zeroes a single coefficient that stands next to non-zero ones.
+    """
+    reg, r2 = _linear_fit(X, y, bounds)
     abs_coefs = np.abs(reg.coef_)
     total = abs_coefs.sum()
-    weights = abs_coefs / total if total > 0 else np.full(len(abs_coefs), 1 / len(abs_coefs))
+    scale = float(np.std(y))
+    if not total > ZERO_COEF_RTOL * max(scale, np.finfo(float).tiny):
+        raise ValueError(
+            "Regression weights are undefined: every linear coefficient is zero, "
+            "so the linear fit assigns no importance to any criterion"
+        )
     return RegressionWeights(
-        weights=weights,
+        weights=abs_coefs / total,
         coefficients=reg.coef_.copy(),
         intercept=float(reg.intercept_),
-        r2=float(reg.score(Xn, y)),
+        r2=r2,
     )
 
 
@@ -92,13 +126,22 @@ def warn_large_grid(grid_lines, limit: int | None = None) -> int:
     return count
 
 
-def grid_regression_weights(score_fn, grid_lines, bounds: np.ndarray) -> RegressionWeights:
+def grid_regression_weights(
+    score_fn, grid_lines, bounds: np.ndarray | None = None
+) -> RegressionWeights:
     """Global weights by regression on the Cartesian grid of ``grid_lines``.
 
     For a COMET model the grid is its characteristic objects and ``score_fn``
     its preference function (Sałabun et al., ISD 2025, eqs. (1)-(2)).
+
+    The criteria are normalised by the range of the grid itself (first and
+    last value of each grid line), so the weights depend only on the model.
+    ``bounds`` overrides that range; pass it only when it equals the grid
+    range, otherwise the same model would report different weights.
     """
     grid = characteristic_objects_grid(grid_lines)
+    if bounds is None:
+        bounds = np.array([[np.min(line), np.max(line)] for line in grid_lines], dtype=float)
     return regression_weights(grid, np.asarray(score_fn(grid)).ravel(), bounds)
 
 
@@ -155,4 +198,9 @@ def sweep_local_weights(
             raise ValueError("score_fn must return one finite score per candidate")
         ranges[i] = np.max(scores) - np.min(scores)
     total = ranges.sum()
-    return ranges / total if total > 0 else np.full(m, 1 / m)
+    if not total > 0:
+        raise ValueError(
+            "Local weights are undefined at this reference point: the score does not "
+            "change when any single criterion is swept over its bounds"
+        )
+    return ranges / total

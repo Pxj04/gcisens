@@ -83,8 +83,12 @@ def test_callable_adapter_rejects_a_non_callable_model():
 
 def test_sampler_is_validated_at_construction_not_at_run():
     with pytest.raises(ValueError, match="sampler must be one of"):
-        SobolStudy(lambda X: X[:, 0], bounds=BOUNDS, n_samples=8, sampler="latin")
-    study = SobolStudy(lambda X: X[:, 0], bounds=BOUNDS, n_samples=8, sampler="sobol")
+        SobolStudy(
+            lambda X: X[:, 0], bounds=BOUNDS, weights=[0.5, 0.5], n_samples=8, sampler="latin"
+        )
+    study = SobolStudy(
+        lambda X: X[:, 0], bounds=BOUNDS, weights=[0.5, 0.5], n_samples=8, sampler="sobol"
+    )
     assert study.sampler == "sobol"
 
 

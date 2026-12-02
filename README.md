@@ -58,7 +58,7 @@ diagnosis through one result object. The steps below can also be used separately
 |---|---|---|
 | Complete workflow | `SobolStudy.run(reference_point=None)` | Coordinates sampling, model evaluation, weight analysis, ranking and diagnosis in `gcisens` |
 | Sobol' indices | `sobol_analysis(adapter.scores, adapter.bounds, names, ...)` | Wraps SALib's Sobol or Saltelli sampler and Sobol analyser to calculate S1, ST and S2 indices with confidence intervals |
-| Global weights | `grid_regression_weights(score_fn, grid_lines, bounds)` | Fits scikit-learn's `LinearRegression` to the scores over the COMET characteristic-object grid; the COMET adapter passes its own scores and grid lines |
+| Global weights | `grid_regression_weights(score_fn, grid_lines)` | Fits scikit-learn's `LinearRegression` to the scores over the COMET characteristic-object grid, with criteria normalised by the grid range; the COMET adapter passes its own scores and grid lines |
 | Local weights | `adapter.local_weights(point, ...)` | Varies each criterion across its bounds while holding the others at the reference point, then normalises the score ranges |
 | Discrepancy diagnosis | `classify(criteria_names, weights, S1, ST, ...)` | Applies the `gcisens` classification rules configured through `DiagnosisThresholds` |
 
@@ -72,7 +72,7 @@ models from [pymcdm](https://github.com/kotbaton/pymcdm) are supported directly.
 |---|---|---|---|
 | `esp_comet(esps, bounds)` or an existing `COMET` | estimated by regression | higher = preferred | supports one or multiple ESPs; warns before building a large characteristic-object grid |
 | `esp_spotis(esp, bounds, weights)` or an existing `SPOTIS` | supplied with the model | lower = closer to the ESP | uses distance scores |
-| any callable `f(X) -> scores` | optional | higher = better | enables sensitivity analysis of custom scoring models |
+| any callable `f(X) -> scores` | declared (required) | higher = better | enables sensitivity analysis of custom scoring models |
 
 ## Installation
 
@@ -228,11 +228,11 @@ The first two entries are the source articles of the workflow.
   *Empowering the Interdisciplinary Role of ISD in Addressing Contemporary
   Issues in Digital Transformation (ISD 2025 Proceedings)*. University of
   Gdańsk & University of Belgrade. ISBN 978-83-972632-1-5.
-- Więckowski, J., Kizielewicz, B., Shekhovtsov, A., & Sałabun, W. (2023).
-  [How do the criteria affect sustainable supplier evaluation? A case study
-  using multi-criteria decision analysis methods in a fuzzy environment
-  (local and global importance weights)](https://doi.org/10.1142/S0219622022500948).
-  *International Journal of Information Technology & Decision Making, 22*(6).
+- Więckowski, J., Kizielewicz, B., Paradowski, B., Shekhovtsov, A., &
+  Sałabun, W. (2023). [Application of multi-criteria decision analysis to
+  identify global and local importance weights of decision
+  criteria](https://doi.org/10.1142/S0219622022500948). *International Journal
+  of Information Technology & Decision Making, 22*(06), 1867-1892.
 - Shekhovtsov, A., & Sałabun, W. (2024). [Comparing Global and Local Weights
   in Multi-Criteria Decision-Making: A COMET-Based
   Approach](https://doi.org/10.5220/0012360700003636). *Proceedings of the
@@ -246,6 +246,9 @@ The first two entries are the source articles of the workflow.
   S. (2010). [Variance based sensitivity analysis of model output: Design and
   estimator for the total sensitivity index](https://doi.org/10.1016/j.cpc.2009.09.018).
   *Computer Physics Communications, 181*(2), 259-270.
+- Saltelli, A. (2002). [Making best use of model evaluations to compute
+  sensitivity indices](https://doi.org/10.1016/S0010-4655(02)00280-1).
+  *Computer Physics Communications, 145*(2), 280-297.
 - Herman, J., & Usher, W. (2017). [SALib: An open-source Python library for
   sensitivity analysis](https://doi.org/10.21105/joss.00097).
   *Journal of Open Source Software, 2*(9), 97.
@@ -260,6 +263,10 @@ The first two entries are the source articles of the workflow.
   decision-making: An extension of the Characteristic Objects Method using
   Expected Solution Point](https://doi.org/10.1016/j.ins.2023.119456).
   *Information Sciences, 647*, 119456.
+- Więckowski, J., Shekhovtsov, A., Franczyk, B., Wątróbski, J., & Sałabun, W.
+  (2025). [Personalized decision support enhanced by multiple expected solution
+  points in the characteristic objects method](https://ieeexplore.ieee.org/document/10818485).
+  *IEEE Access, 13*, 8355-8374.
 - Dezert, J., Tchamova, A., Han, D., & Tacnet, J.-M. (2020). [The SPOTIS rank
   reversal free method for multi-criteria decision-making support](https://doi.org/10.23919/FUSION45008.2020.9190347).
   *2020 IEEE 23rd International Conference on Information Fusion (FUSION)*, 1-8.

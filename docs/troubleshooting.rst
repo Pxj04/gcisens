@@ -30,6 +30,16 @@ Building the study
        than 1 and -1.
      - Supply one type per criterion: 1 for profit, -1 for cost. Without an
        explicit ESP, types are required.
+   * - ``Custom scoring functions need the criteria weights the model declares``
+     - A callable was passed without ``weights``. The report compares declared
+       weights with Sobol' indices, so it needs them.
+     - Pass ``weights=...``. For a COMET model, pass the model itself instead
+       of a function that wraps it.
+   * - ``Regression weights are undefined`` or ``Local weights are undefined``
+     - Every linear coefficient, or every one-criterion score range at the
+       reference point, is zero, so no weights can be derived.
+     - Check the model and the bounds; choose another reference point for
+       local weights.
    * - ``COMET models do not take weights/types``
      - COMET has no declared weights; the study estimates them by
        regression.

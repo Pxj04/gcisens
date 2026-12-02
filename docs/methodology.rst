@@ -40,7 +40,22 @@ Assumptions and limitations
        the characteristic objects, drops the sign of the coefficients and
        normalises their absolute values. ``r2_fit`` reports the fit quality.
        A low ``r2_fit`` means that the linear summary explains little of the
-       model.
+       model. The criteria are normalised by the characteristic-value range of
+       the model, so the weights do not depend on the analysis ``bounds``.
+   * - Undefined weights
+     - When every regression coefficient is zero (for example a symmetric
+       model with the ESP in the centre of the domain), or when no criterion
+       changes the score in the local sweep, the weights are undefined and the
+       study raises ``ValueError``; it does not report equal weights. As a
+       numerical safeguard that is not part of the source articles, all
+       coefficients count as zero when their absolute sum is at most
+       ``1e-12`` times the score standard deviation, because rounding leaves
+       values of about ``1e-16`` in symmetric models. A single near-zero
+       coefficient next to non-zero ones is kept.
+   * - Custom callables
+     - A callable needs the weights the model declares. ``gcisens`` does not
+       estimate replacement weights; ``r2_samples`` is an auxiliary measure
+       only.
    * - Negative indices
      - Small negative ``S1`` or ``ST - S1`` values are estimator noise, not
        evidence of a negative effect. Inspect the confidence interval before
