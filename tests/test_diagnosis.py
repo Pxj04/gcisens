@@ -85,6 +85,17 @@ def test_thresholds_are_configurable():
     assert categories(w, s1, st, strict)[0] != INTERACTION_DOMINANCE
 
 
+def test_interaction_abs_filters_small_absolute_gap_and_can_be_disabled():
+    # C4 has ST=0.05, S1=0.034 -> gap=0.016 (< 0.02), ratio=0.32 (>= 0.30).
+    # Equal weights prevent hidden_influence or rank_displacement from firing.
+    w = [0.25, 0.25, 0.25, 0.25]
+    s1 = [0.35, 0.30, 0.25, 0.034]
+    st = [0.36, 0.31, 0.26, 0.050]
+    assert categories(w, s1, st)[3] == CONFIRMED_TRANSPARENCY
+    ratio_only = DiagnosisThresholds(interaction_abs=0.0)
+    assert categories(w, s1, st, ratio_only)[3] == INTERACTION_DOMINANCE
+
+
 def test_nonfinite_indices_cannot_receive_a_diagnosis():
     import pytest
 

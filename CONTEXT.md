@@ -12,8 +12,8 @@ records and adapters out of the main user workflow.
 
 ## Criterion importance
 
-**Weight, w** is a declared input for SPOTIS and a regression estimate for
-COMET. Always state the source. Do not call COMET weights declared weights.
+**Weight, w** is a declared input for SPOTIS and custom callables and a
+regression estimate on the characteristic objects for COMET. Always state the source. Do not call COMET weights declared weights.
 
 **Local weight, w_loc** comes from a conditional range sweep. Vary one
 criterion over its entire bounds and hold the other criteria at the reference

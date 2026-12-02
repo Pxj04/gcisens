@@ -89,8 +89,40 @@ def test_sweep_local_weights_flat_model():
         return np.ones(len(np.atleast_2d(X)))
 
     bounds = np.array([[0.0, 1.0], [0.0, 1.0]])
-    local = sweep_local_weights(flat, [0.5, 0.5], bounds)
-    np.testing.assert_allclose(local, [0.5, 0.5])
+    # No criterion changes the score: the weights are undefined, not equal.
+    with pytest.raises(ValueError, match="Local weights are undefined"):
+        sweep_local_weights(flat, [0.5, 0.5], bounds)
+
+
+def test_sweep_local_weights_rejects_float_noise_around_constant():
+    def noisy_flat(X):
+        X = np.atleast_2d(X)
+        return 1.0 + 1e-16 * X[:, 0]
+
+    bounds = np.array([[0.0, 1.0], [0.0, 1.0]])
+    with pytest.raises(ValueError, match="Local weights are undefined"):
+        sweep_local_weights(noisy_flat, [0.5, 0.5], bounds)
+
+
+def test_regression_weights_reject_all_zero_coefficients():
+    # A symmetric model (ESP in the centre) has zero linear coefficients;
+    # |a_i| / sum |a_j| is 0/0, so no equal weights are invented.
+    grid_lines = [np.array([0.0, 0.5, 1.0])] * 2
+
+    def symmetric(X):
+        return -np.abs(X[:, 0] - 0.5) - np.abs(X[:, 1] - 0.5)
+
+    with pytest.raises(ValueError, match="Regression weights are undefined"):
+        grid_regression_weights(symmetric, grid_lines)
+
+
+def test_grid_regression_weights_normalise_by_the_grid_range():
+    grid_lines = [np.array([0.0, 5.0, 10.0]), np.array([0.0, 2.5, 5.0])]
+
+    def score(X):
+        return 0.8 * X[:, 0] / 10 + 0.2 * X[:, 1] / 5
+
+    np.testing.assert_allclose(grid_regression_weights(score, grid_lines).weights, [0.8, 0.2])
 
 
 def test_sweep_local_weights_excludes_upper_bound_by_default():

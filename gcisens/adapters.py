@@ -192,8 +192,9 @@ class ModelAdapter:
     def declared_weights(self) -> DeclaredWeights | None:
         """The weights the model "reports" to stakeholders, with their source.
 
-        Returns ``None`` when the model has no declared weights; the study then
-        fits them by linear regression on a uniform sample over the bounds.
+        Returns ``None`` when the model has no declared weights. The study
+        then raises ``ValueError``: the Sensitivity Discrepancy Report checks
+        weights the model reports, so it does not invent replacement weights.
         """
         return None
 
@@ -245,10 +246,15 @@ class CometAdapter(ModelAdapter):
 
     @cached_property
     def weights_fit(self):
-        """Regression fit used for declared weights and fit quality."""
+        """Regression fit used for declared weights and fit quality.
+
+        The criteria are normalised by the characteristic-value range of the
+        model, not by the analysis ``bounds``, so the weights describe the
+        model alone and do not change when a study uses narrower bounds.
+        """
         from .weights import grid_regression_weights
 
-        return grid_regression_weights(self.scores, self.grid_lines(), self.bounds)
+        return grid_regression_weights(self.scores, self.grid_lines(), self.model_bounds)
 
     def declared_weights(self):
         fit = self.weights_fit
@@ -301,23 +307,31 @@ class CallableAdapter(ModelAdapter):
     Each row must receive one finite score, independent of the other rows.
     Normalization and model fitting must be fixed before evaluation. A wrapper
     around a method that normalizes each input batch does not meet this rule.
-    Declared weights are optional;
-    without them the study reports regression weights fitted on a seeded
-    uniform sample over the bounds (the sample behind ``r2_samples``), not on
-    the Sobol' design.
+    The weights the model declares are required: the Sensitivity Discrepancy
+    Report compares them with the Sobol' indices (KES 2026, Section 6.4).
+    Pass a COMET model directly, not wrapped in a function, so that its
+    weights come from the characteristic objects.
     """
 
     def __init__(self, model, bounds=None, criteria_names=None, weights=None, esps=None):
         if not callable(model):
             raise TypeError(f"Unsupported model type: {type(model).__name__}")
         super().__init__(model, bounds, criteria_names, esps)
-        self.weights = None if weights is None else validate_weights(weights, self.n_criteria)
+        if weights is None:
+            raise ValueError(
+                "Custom scoring functions need the criteria weights the model declares. "
+                "Pass weights=... to SobolStudy, or use gcisens.sobol_analysis(...) if you "
+                "only need Sobol' indices without a Sensitivity Discrepancy Report. "
+                "To analyse a COMET model, pass the model itself so that its weights come "
+                "from the characteristic objects."
+            )
+        self.weights = validate_weights(weights, self.n_criteria)
 
     def scores(self, X):
         return np.asarray(self.model(np.atleast_2d(np.asarray(X, dtype=float)))).ravel()
 
     def declared_weights(self):
-        return None if self.weights is None else DeclaredWeights(self.weights, "declared")
+        return DeclaredWeights(self.weights, "declared")
 
 
 def _resolve(name, explicit, from_meta):

@@ -8,9 +8,11 @@ The workflow of ``gcisens`` follows these two articles. Cite them together
 with the package (see ``CITATION.cff``).
 
 - Śniegowski, S., Świder, A., Shekhovtsov, A., & Sałabun, W. (2026).
-  Detecting Hidden Criterion Influence When Weights Mislead in Rule-Based
-  Decision Support Systems. *30th International Conference on Knowledge-Based
-  and Intelligent Information & Engineering Systems (KES 2026)*, to appear.
+  `Detecting Hidden Criterion Influence When Weights Mislead in Rule-Based
+  Decision Support Systems <https://doi.org/10.1016/j.procs.2026.10.374>`_.
+  *Procedia Computer Science, 292*, 8036-8047 (30th International Conference
+  on Knowledge-Based and Intelligent Information & Engineering Systems, KES
+  2026).
 - Sałabun, W., Shekhovtsov, A., & Wątróbski, J. (2025). `Variance-Based
   Analysis of Global Criteria Importance in the ESP-COMET Method
   <https://doi.org/10.62036/ISD.2025.83>`_. In I. Luković et al. (Eds.),
@@ -21,11 +23,11 @@ with the package (see ``CITATION.cff``).
 Local and global weights
 ------------------------
 
-- Więckowski, J., Kizielewicz, B., Shekhovtsov, A., & Sałabun, W. (2023).
-  `How do the criteria affect sustainable supplier evaluation? A case study
-  using multi-criteria decision analysis methods in a fuzzy environment
+- Więckowski, J., Kizielewicz, B., Paradowski, B., Shekhovtsov, A., &
+  Sałabun, W. (2023). `Application of multi-criteria decision analysis to
+  identify global and local importance weights of decision criteria
   <https://doi.org/10.1142/S0219622022500948>`_. *International Journal of
-  Information Technology & Decision Making, 22*\ (6).
+  Information Technology & Decision Making, 22*\ (06), 1867-1892.
 - Shekhovtsov, A., & Sałabun, W. (2024). `Comparing Global and Local Weights
   in Multi-Criteria Decision-Making: A COMET-Based Approach
   <https://doi.org/10.5220/0012360700003636>`_. *Proceedings of the 16th
@@ -44,6 +46,9 @@ Sensitivity analysis
   Design and estimator for the total sensitivity index
   <https://doi.org/10.1016/j.cpc.2009.09.018>`_. *Computer Physics
   Communications, 181*\ (2), 259-270.
+- Saltelli, A. (2002). `Making best use of model evaluations to compute
+  sensitivity indices <https://doi.org/10.1016/S0010-4655(02)00280-1>`_.
+  *Computer Physics Communications, 145*\ (2), 280-297.
 - Herman, J., & Usher, W. (2017). `SALib: An open-source Python library for
   sensitivity analysis <https://doi.org/10.21105/joss.00097>`_. *Journal of
   Open Source Software, 2*\ (9), 97.
@@ -63,6 +68,11 @@ MCDA methods and tools
   Method using Expected Solution Point
   <https://doi.org/10.1016/j.ins.2023.119456>`_. *Information Sciences, 647*,
   119456.
+- Więckowski, J., Shekhovtsov, A., Franczyk, B., Wątróbski, J., & Sałabun, W.
+  (2025). `Personalized decision support enhanced by multiple expected
+  solution points in the characteristic objects method
+  <https://doi.org/10.1109/ACCESS.2024.3524161>`_. *IEEE Access, 13*,
+  8355-8374.
 - Dezert, J., Tchamova, A., Han, D., & Tacnet, J.-M. (2020). `The SPOTIS rank
   reversal free method for multi-criteria decision-making support
   <https://doi.org/10.23919/FUSION45008.2020.9190347>`_. *2020 IEEE 23rd

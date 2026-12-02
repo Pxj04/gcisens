@@ -91,9 +91,11 @@ class DiagnosisThresholds:
     hidden_st_excess: float = 0.03
     #: interaction dominance: ``(ST - S1)/ST >= interaction_ratio`` ...
     interaction_ratio: float = 0.30
-    #: ... with an absolute gap of at least ``interaction_abs`` (the article
-    #: treats the two as equivalent on the [0, 1] scale; requiring both keeps
-    #: near-zero-ST criteria from being flagged on ratio noise).
+    #: ... and ``ST - S1 >= interaction_abs``. Requiring both ensures that
+    #: interactions carry a substantial share of the criterion's effect while
+    #: also meeting a minimum share of total output variance, keeping
+    #: near-zero-ST criteria from being flagged on small absolute differences.
+    #: Set ``interaction_abs=0`` to apply the relative-share rule alone.
     interaction_abs: float = 0.02
     #: moderate discrepancy: rank displacement ``|rank_w - rank_S1| >= rank_displacement`` ...
     rank_displacement: int = 2

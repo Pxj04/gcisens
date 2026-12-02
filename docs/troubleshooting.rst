@@ -30,6 +30,19 @@ Building the study
        than 1 and -1.
      - Supply one type per criterion: 1 for profit, -1 for cost. Without an
        explicit ESP, types are required.
+   * - ``Custom scoring functions need the criteria weights the model declares``
+     - A callable was passed without ``weights``. The report compares declared
+       weights with Sobol' indices, so it needs them.
+     - Pass ``weights=...``, or use ``gcisens.sobol_analysis(...)`` if you only
+       need Sobol' indices. For a COMET model, pass the model itself instead
+       of a function that wraps it.
+   * - ``Regression weights are undefined`` or ``Local weights are undefined``
+     - Every linear coefficient, or every one-criterion score range at the
+       reference point, is zero, so no weights can be derived.
+     - Check the model and the bounds (or use ``gcisens.sobol_analysis(...)``
+       when only Sobol' indices are needed). For local weights, choose another
+       reference point; ``SobolStudy.run`` warns and omits ``w_loc`` if the
+       sweep is flat at the chosen point.
    * - ``COMET models do not take weights/types``
      - COMET has no declared weights; the study estimates them by
        regression.
