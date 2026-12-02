@@ -83,11 +83,56 @@ def test_callable_model_requires_declared_weights(linear_model):
 
 def test_comet_weights_ignore_narrower_study_bounds():
     # Same model, narrower analysis bounds: the regression still runs on the
-    # characteristic objects normalised by their own range, so w is unchanged.
-    model = esp_comet(esps=[[3.0, 2.0]], bounds=[[0.0, 10.0], [0.0, 5.0]])
-    full = CometAdapter(model).declared_weights().weights
-    narrow = CometAdapter(model, bounds=[[0.0, 6.0], [0.0, 5.0]]).declared_weights().weights
-    np.testing.assert_allclose(narrow, full)
+    # characteristic objects normalised by their own range, so w is unchanged
+    # while Sobol' indices reflect the narrower analysis domain.
+    bounds = np.array([[0.0, 10.0], [0.0, 5.0]])
+    expert = ESPExpert(esps=np.array([[3.0, 2.0]]), bounds=bounds)
+    model = COMET(expert.make_cvalues_psi(), expert)
+    full = SobolStudy(model, n_samples=64, seed=0).run()
+    narrow = SobolStudy(model, bounds=[[0.0, 6.0], [0.0, 5.0]], n_samples=64, seed=0).run()
+    np.testing.assert_allclose(narrow.weights, full.weights)
+    assert not np.allclose(narrow.sobol.ST, full.sobol.ST)
+
+
+def test_symmetric_comet_rejects_study_but_allows_sobol_analysis():
+    model = esp_comet(esps=[[0.5, 0.5]], bounds=[[0.0, 1.0], [0.0, 1.0]])
+    with pytest.raises(ValueError, match=r"Regression weights are undefined.*sobol_analysis"):
+        SobolStudy(model, n_samples=32, seed=0).run()
+
+    indices = gcisens.sobol_analysis(
+        model, np.array([[0.0, 1.0], [0.0, 1.0]]), ["C1", "C2"], n_samples=64, seed=0
+    )
+    assert np.all(indices.ST > 0.3)
+
+
+def test_symmetric_spotis_with_declared_weights_succeeds():
+    model = esp_spotis(
+        esp=[0.5, 0.5],
+        bounds=[[0.0, 1.0], [0.0, 1.0]],
+        weights=[0.7, 0.3],
+        criteria_names=["A", "B"],
+    )
+    result = SobolStudy(model, n_samples=64, seed=0).run()
+    np.testing.assert_allclose(result.weights, [0.7, 0.3])
+    assert result.r2_fit is None
+    assert result.r2_samples < 0.05
+
+
+def test_flat_local_sweep_warns_and_omits_w_loc_without_failing_study():
+    def product(X):
+        return X[:, 0] * X[:, 1]
+
+    bounds = [[0.0, 1.0], [0.0, 1.0]]
+    study = SobolStudy(
+        product, bounds=bounds, criteria_names=["A", "B"], weights=[0.6, 0.4], n_samples=64, seed=0
+    )
+    with pytest.warns(UserWarning, match="Local weights are undefined.*omitting the w_loc view"):
+        result = study.run(reference_point=[0.0, 0.0])
+
+    assert result.local_weights is None
+    assert result.reference_point is None
+    assert "w_loc" not in result.table().columns
+    assert np.all(result.sobol.ST > 0.4)
 
 
 def test_study_reports_bootstrap_configuration(linear_model):

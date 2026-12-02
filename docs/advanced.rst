@@ -84,7 +84,9 @@ The sampled scores must have nonzero variance.
 
 Pass the weights the model declares. The Sensitivity Discrepancy Report
 compares those weights with the Sobol' indices, so a callable without weights
-raises ``ValueError``; ``gcisens`` does not estimate replacement weights. To
+raises ``ValueError``; ``gcisens`` does not estimate replacement weights. If
+your scoring function has no declared weights and you only need Sobol' indices,
+call :func:`gcisens.sobol_analysis` directly. To
 analyse a COMET model, pass the model itself rather than a function that
 wraps it: only then are its weights estimated on the characteristic objects,
 as in the source articles. Keep the callable definition with the result.

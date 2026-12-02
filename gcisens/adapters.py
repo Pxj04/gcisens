@@ -320,8 +320,10 @@ class CallableAdapter(ModelAdapter):
         if weights is None:
             raise ValueError(
                 "Custom scoring functions need the criteria weights the model declares. "
-                "Pass weights=... to SobolStudy. To analyse a COMET model, pass the model "
-                "itself so that its weights come from the characteristic objects."
+                "Pass weights=... to SobolStudy, or use gcisens.sobol_analysis(...) if you "
+                "only need Sobol' indices without a Sensitivity Discrepancy Report. "
+                "To analyse a COMET model, pass the model itself so that its weights come "
+                "from the characteristic objects."
             )
         self.weights = validate_weights(weights, self.n_criteria)
 

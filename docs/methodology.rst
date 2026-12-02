@@ -34,6 +34,15 @@ Assumptions and limitations
        sweep with the diagnosis. The thresholds compare dimensionless indices
        and normalised weights. An affine change of score units with a nonzero
        scale factor does not change Sobol' indices.
+   * - Interaction dominance rule
+     - The ``interaction dominance`` category requires both
+       ``(ST - S1) / ST >= interaction_ratio`` (default ``0.30``) and
+       ``ST - S1 >= interaction_abs`` (default ``0.02``). Combining a relative
+       share of the criterion's effect with a minimum absolute share of total
+       output variance prevents near-zero-``ST`` criteria from being flagged on
+       small absolute differences. Set ``DiagnosisThresholds(interaction_abs=0)``
+       to apply the relative-share threshold alone; both settings produce the
+       same classifications on KES 2026 Tables 2-4.
    * - COMET weights
      - COMET takes no weights as input. Its weights in ``w``
        are regression estimates: ``gcisens`` fits a linear model on
@@ -44,18 +53,22 @@ Assumptions and limitations
        the model, so the weights do not depend on the analysis ``bounds``.
    * - Undefined weights
      - When every regression coefficient is zero (for example a symmetric
-       model with the ESP in the centre of the domain), or when no criterion
-       changes the score in the local sweep, the weights are undefined and the
-       study raises ``ValueError``; it does not report equal weights. As a
-       numerical safeguard that is not part of the source articles, all
-       coefficients count as zero when their absolute sum is at most
-       ``1e-12`` times the score standard deviation, because rounding leaves
-       values of about ``1e-16`` in symmetric models. A single near-zero
+       model with the ESP in the centre of the domain), global weights are
+       undefined and the study raises ``ValueError`` instead of reporting
+       equal weights; use :func:`gcisens.sobol_analysis` if you only need
+       Sobol' indices. When no criterion changes the score in a local sweep,
+       ``sweep_local_weights`` raises ``ValueError``, and
+       ``SobolStudy.run(reference_point=...)`` warns and omits ``w_loc`` so
+       the rest of the study is preserved. As an implementation tolerance for
+       float64 rounding, all regression coefficients count as zero when
+       ``sum |a_j| <= 1e-12 * std(y)``, and local-sweep ranges count as zero
+       when ``sum range_j <= 1e-12 * max |score|``. A single near-zero
        coefficient next to non-zero ones is kept.
    * - Custom callables
      - A callable needs the weights the model declares. ``gcisens`` does not
        estimate replacement weights; ``r2_samples`` is an auxiliary measure
-       only.
+       only. Use :func:`gcisens.sobol_analysis` when a scoring function has no
+       declared weights and you only need Sobol' indices.
    * - Negative indices
      - Small negative ``S1`` or ``ST - S1`` values are estimator noise, not
        evidence of a negative effect. Inspect the confidence interval before

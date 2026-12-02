@@ -219,9 +219,11 @@ DOI: [10.5281/zenodo.22384207](https://doi.org/10.5281/zenodo.22384207)
 The first two entries are the source articles of the workflow.
 
 - Śniegowski, S., Świder, A., Shekhovtsov, A., & Sałabun, W. (2026).
-  Detecting Hidden Criterion Influence When Weights Mislead in Rule-Based
-  Decision Support Systems. *30th International Conference on Knowledge-Based
-  and Intelligent Information & Engineering Systems (KES 2026)*, to appear.
+  [Detecting Hidden Criterion Influence When Weights Mislead in Rule-Based
+  Decision Support Systems](https://doi.org/10.1016/j.procs.2026.10.374).
+  *Procedia Computer Science, 292*, 8036-8047 (30th International Conference
+  on Knowledge-Based and Intelligent Information & Engineering Systems, KES
+  2026).
 - Sałabun, W., Shekhovtsov, A., & Wątróbski, J. (2025). [Variance-Based
   Analysis of Global Criteria Importance in the ESP-COMET
   Method](https://doi.org/10.62036/ISD.2025.83). In I. Luković et al. (Eds.),
@@ -265,7 +267,7 @@ The first two entries are the source articles of the workflow.
   *Information Sciences, 647*, 119456.
 - Więckowski, J., Shekhovtsov, A., Franczyk, B., Wątróbski, J., & Sałabun, W.
   (2025). [Personalized decision support enhanced by multiple expected solution
-  points in the characteristic objects method](https://ieeexplore.ieee.org/document/10818485).
+  points in the characteristic objects method](https://doi.org/10.1109/ACCESS.2024.3524161).
   *IEEE Access, 13*, 8355-8374.
 - Dezert, J., Tchamova, A., Han, D., & Tacnet, J.-M. (2020). [The SPOTIS rank
   reversal free method for multi-criteria decision-making support](https://doi.org/10.23919/FUSION45008.2020.9190347).

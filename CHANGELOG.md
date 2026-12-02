@@ -30,17 +30,26 @@ records. Prepare them as a minor release; the published 0.1.3 tag is unchanged.
 - Raise `ValueError` when weights cannot be derived instead of reporting equal
   weights `1/m`: when every regression coefficient is zero (e.g. a symmetric
   COMET model with the ESP in the centre of the domain) or when no criterion
-  changes the score in the local sweep. Article results are unchanged.
+  changes the score in `sweep_local_weights`, using a `1e-12` relative
+  tolerance against float64 rounding noise. In `SobolStudy.run(reference_point=...)`,
+  an undefined local sweep warns and omits `w_loc` instead of discarding the
+  completed Sobol' study. Article weights and point Sobol' indices are unchanged.
 - Normalise COMET criteria by the characteristic-value range of the model in the
   weight regression. Analysis `bounds` narrower than the grid previously changed
-  the weights of the same model. `esp_comet` models, where both ranges coincide,
-  and the article results are unchanged. `grid_regression_weights` uses the grid
-  range when `bounds` is omitted.
+  the weights of the same model. Default `esp_comet` models (where the
+  characteristic values span `bounds`) and the article weights and point Sobol'
+  indices are unchanged. `grid_regression_weights` uses the grid range when
+  `bounds` is omitted.
+- Document the dual-condition `interaction dominance` rule (`interaction_ratio`
+  and `interaction_abs`, with `interaction_abs=0` for the relative-share rule
+  alone).
 - Correct the citation of Więckowski et al. (2023): the DOI
   10.1142/S0219622022500948 is *Application of multi-criteria decision analysis
   to identify global and local importance weights of decision criteria* and
   includes B. Paradowski. Cite Saltelli (2002) for the sampling scheme and S2,
-  and Więckowski et al. (2025) for ESP-COMET with multiple ESPs.
+  Więckowski et al. (2025, DOI 10.1109/ACCESS.2024.3524161) for ESP-COMET with
+  multiple ESPs, and update the published KES 2026 entry (*Procedia Computer
+  Science, 292*, 8036-8047, DOI 10.1016/j.procs.2026.10.374).
 
 ### Added
 
@@ -81,8 +90,9 @@ records. Prepare them as a minor release; the published 0.1.3 tag is unchanged.
 
 ### Migration
 
-Pass declared weights to a custom callable, or pass a COMET model directly
-instead of wrapping it in a function:
+Pass declared weights to a custom callable, pass a COMET model directly instead
+of wrapping it in a function, or call `sobol_analysis` when you only need
+Sobol' indices without declared weights:
 
 ```python
 # before
@@ -90,6 +100,7 @@ SobolStudy(score, bounds=bounds)
 # after
 SobolStudy(score, bounds=bounds, weights=[0.3, 0.7])
 SobolStudy(comet_model)  # weights from the characteristic objects
+sobol_analysis(score, bounds=bounds, criteria_names=["A", "B"])  # Sobol' indices only
 ```
 
 Use explicit imports instead of relying on helper symbols from wildcard imports:

@@ -44,7 +44,7 @@ from .sensitivity import (
     validate_seed,
 )
 from .validation import ValidationResult, validate_scores
-from .weights import linear_fit_r2, validate_percent_step
+from .weights import UndefinedWeightsError, linear_fit_r2, validate_percent_step
 
 logger = logging.getLogger("gcisens")
 
@@ -254,7 +254,17 @@ class SobolStudy:
             self.sampler,
         )
 
-        # 1. Sobol' indices. The Saltelli sample is deterministic; ``seed``
+        # 1. Declared weights (fail fast before expensive sampling when weights
+        # cannot be derived, e.g. a symmetric COMET model).
+        declared = adapter.declared_weights()
+        if declared is None:
+            raise ValueError(
+                "The model declares no criteria weights; pass weights=... to SobolStudy"
+            )
+        weights_arr = np.asarray(declared.weights, dtype=float)
+        weights_source, r2_fit = declared.source, declared.r2
+
+        # 2. Sobol' indices. The Saltelli sample is deterministic; ``seed``
         # only drives the bootstrap intervals and the "sobol" sampler.
         with warnings.catch_warnings():
             warnings.filterwarnings(
@@ -274,36 +284,39 @@ class SobolStudy:
                 conf_level=self.conf_level,
             )
 
-        # 2. Declared weights + linear-fit quality (R^2).
-        # ``r2_samples`` is a linear fit on one seeded uniform sample over the
-        # bounds, computed the same way for every model so that studies can
-        # be compared; it never produces weights. ``r2_fit`` is the R^2 of the
-        # fit that produced the reported weights (None when they are declared).
+        # 3. Auxiliary linear-fit quality (R^2) on one seeded uniform sample
+        # over the bounds, computed the same way for every model so that
+        # studies can be compared; it never produces weights.
         r2_samples = self._sample_r2(adapter, seed)
-        declared = adapter.declared_weights()
-        if declared is None:
-            raise ValueError(
-                "The model declares no criteria weights; pass weights=... to SobolStudy"
-            )
-        weights_arr = np.asarray(declared.weights, dtype=float)
-        weights_source, r2_fit = declared.source, declared.r2
 
-        # 3. Local weights at the reference point.
+        # 4. Local weights at the reference point (optional). Invalid points or
+        # non-finite scores still raise; a flat sweep at a valid point warns
+        # and omits the w_loc view instead of discarding the completed study.
         local = None
+        point = None
         if reference_point is not None:
-            point = np.asarray(reference_point, dtype=float).ravel()
-            local = np.asarray(adapter.local_weights(point, percent_step=self.local_percent_step))
-        else:
-            point = None
+            candidate_point = np.asarray(reference_point, dtype=float).ravel()
+            try:
+                local = np.asarray(
+                    adapter.local_weights(candidate_point, percent_step=self.local_percent_step)
+                )
+            except UndefinedWeightsError as error:
+                warnings.warn(
+                    f"{error}; omitting the w_loc view from the study result.",
+                    UserWarning,
+                    stacklevel=2,
+                )
+            else:
+                point = candidate_point
 
-        # 4. Views (each ranks itself). The record derives the Spearman
+        # 5. Views (each ranks itself). The record derives the Spearman
         # correlations between them.
         views = [View("w", "$w$", weights_arr)]
         if local is not None:
             views.append(View("w_loc", r"$w_{\mathrm{loc}}$", local))
         views += [View("S1", "$S1$", sobol.S1), View("ST", "$ST$", sobol.ST)]
 
-        # 5. Discrepancy diagnosis.
+        # 6. Discrepancy diagnosis.
         diagnoses = classify(names, weights_arr, sobol.S1, sobol.ST, self.thresholds)
 
         metadata = self._run_metadata(seed)

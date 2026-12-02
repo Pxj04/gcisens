@@ -94,6 +94,16 @@ def test_sweep_local_weights_flat_model():
         sweep_local_weights(flat, [0.5, 0.5], bounds)
 
 
+def test_sweep_local_weights_rejects_float_noise_around_constant():
+    def noisy_flat(X):
+        X = np.atleast_2d(X)
+        return 1.0 + 1e-16 * X[:, 0]
+
+    bounds = np.array([[0.0, 1.0], [0.0, 1.0]])
+    with pytest.raises(ValueError, match="Local weights are undefined"):
+        sweep_local_weights(noisy_flat, [0.5, 0.5], bounds)
+
+
 def test_regression_weights_reject_all_zero_coefficients():
     # A symmetric model (ESP in the centre) has zero linear coefficients;
     # |a_i| / sum |a_j| is 0/0, so no equal weights are invented.

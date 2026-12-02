@@ -53,9 +53,14 @@ def linear_fit_r2(X: np.ndarray, y: np.ndarray, bounds: np.ndarray) -> float:
     return _linear_fit(X, y, bounds)[1]
 
 
-#: Relative tolerance below which all regression coefficients count as zero
-#: (rounding noise of a symmetric model); see :func:`regression_weights`.
+#: Relative tolerance below which all regression coefficients or local-sweep
+#: ranges count as zero (float64 rounding noise); see :func:`regression_weights`
+#: and :func:`sweep_local_weights`.
 ZERO_COEF_RTOL = 1e-12
+
+
+class UndefinedWeightsError(ValueError):
+    """Raised when criterion weights cannot be derived from a model."""
 
 
 def regression_weights(X: np.ndarray, y: np.ndarray, bounds: np.ndarray) -> RegressionWeights:
@@ -69,18 +74,20 @@ def regression_weights(X: np.ndarray, y: np.ndarray, bounds: np.ndarray) -> Regr
     can return coefficients that are zero only up to float64 rounding (about
     ``1e-16`` of the score standard deviation), and their ratios would be
     noise. All coefficients are therefore treated as zero when
-    ``sum |a_j| <= ZERO_COEF_RTOL * std(y)``. The threshold sits about four
-    orders of magnitude above rounding noise and far below real coefficients.
-    It never zeroes a single coefficient that stands next to non-zero ones.
+    ``sum |a_j| <= ZERO_COEF_RTOL * std(y)``. This implementation tolerance
+    sits about four orders of magnitude above float64 rounding noise and well
+    below typical non-zero coefficients. It never zeroes a single coefficient
+    that stands next to non-zero ones.
     """
     reg, r2 = _linear_fit(X, y, bounds)
     abs_coefs = np.abs(reg.coef_)
     total = abs_coefs.sum()
     scale = float(np.std(y))
     if not total > ZERO_COEF_RTOL * max(scale, np.finfo(float).tiny):
-        raise ValueError(
+        raise UndefinedWeightsError(
             "Regression weights are undefined: every linear coefficient is zero, "
-            "so the linear fit assigns no importance to any criterion"
+            "so the linear fit assigns no importance to any criterion "
+            "(use gcisens.sobol_analysis(...) if you only need Sobol' indices)"
         )
     return RegressionWeights(
         weights=abs_coefs / total,
@@ -184,6 +191,7 @@ def sweep_local_weights(
     if np.any((point < bounds[:, 0]) | (point > bounds[:, 1])):
         raise ValueError("reference point must be within the criteria bounds")
     ranges = np.zeros(m)
+    scale = 0.0
     for i in range(m):
         lo, hi = bounds[i]
         if include_upper:
@@ -196,10 +204,11 @@ def sweep_local_weights(
         scores = np.asarray(score_fn(candidates), dtype=float).ravel()
         if scores.shape != (len(candidates),) or not np.isfinite(scores).all():
             raise ValueError("score_fn must return one finite score per candidate")
+        scale = max(scale, float(np.max(np.abs(scores))))
         ranges[i] = np.max(scores) - np.min(scores)
     total = ranges.sum()
-    if not total > 0:
-        raise ValueError(
+    if not total > ZERO_COEF_RTOL * max(scale, np.finfo(float).tiny):
+        raise UndefinedWeightsError(
             "Local weights are undefined at this reference point: the score does not "
             "change when any single criterion is swept over its bounds"
         )
