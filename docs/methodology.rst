@@ -84,8 +84,10 @@ Assumptions and limitations
        ``ESPExpert`` detects distance ties with exact float equality, and
        NumPy 2.3 changed float reduction. Older NumPy versions give multi-ESP
        weights that differ by up to 0.0011 and a different ``r2_fit``.
-       The ``"saltelli"`` sampler is deterministic. ``seed`` affects only the
-       bootstrap intervals, the ``"sobol"`` sampler and ``r2_samples``.
+       The default ``"sobol"`` sampler uses ``seed`` for scrambling, bootstrap
+       intervals and ``r2_samples``. The legacy ``"saltelli"`` sampler is
+       deterministic; under it ``seed`` affects only the bootstrap intervals
+       and ``r2_samples``.
    * - Memory
      - The COMET characteristic-object count is the product of the numbers of
        characteristic values per criterion, and pymcdm stores a float16

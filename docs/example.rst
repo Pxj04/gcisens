@@ -65,14 +65,15 @@ Choose the sample size
 ``n_samples`` is the base sample size, not the total number of model
 evaluations. Use a power of two, such as 512 or 2048. Increase it to check
 whether estimates and confidence intervals are stable enough for your study.
-Use explicit ``sampler="sobol", seed=42`` for new studies.
 
-The default remains ``"saltelli"`` for compatibility. It produces a
-deterministic sample design. ``seed`` controls bootstrap confidence intervals,
-the scrambled ``"sobol"`` sample design and the sample used for ``r2_samples``.
-If ``seed=None``, the study generates a seed and records it in
-``result.metadata()["sampling"]["seed"]``. Pass that recorded value to repeat
-the run. Reproducibility also depends on the model, data and software versions.
+The default ``"sobol"`` sampler uses SALib's scrambled Sobol' sequence. Pass
+``seed=42`` (or another fixed integer) to make the sample design, bootstrap
+confidence intervals and ``r2_samples`` reproducible. Pass ``sampler="saltelli"``
+only when reproducing the legacy sampling of the KES 2026 and ISD 2025 articles;
+that sampler produces a deterministic design. If ``seed=None``, the study
+generates a seed and records it in ``result.metadata()["sampling"]["seed"]``.
+Pass that recorded value to repeat the run. Reproducibility also depends on the
+model, data and software versions.
 
 Read the table
 --------------

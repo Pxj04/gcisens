@@ -168,14 +168,14 @@ class SobolStudy:
     second_order : bool
         Estimate pairwise interaction indices (S2).
     seed : int or None
-        Seed for the bootstrap confidence intervals, the ``"sobol"`` sampler
-        and the uniform sample behind ``r2_samples``. The default
-        ``"saltelli"`` sampler is deterministic, so ``S1``, ``ST`` and ``S2``
-        do not change with the seed.
-    sampler : {"saltelli", "sobol"}
-        Sampling scheme. The default ``"saltelli"`` matches the source
-        articles but SALib deprecates it; use ``"sobol"`` (scrambled Sobol'
-        sequence) for new studies.
+        Seed for the default ``"sobol"`` sampler's scrambling, the bootstrap
+        confidence intervals and the uniform sample behind ``r2_samples``.
+        The legacy ``"saltelli"`` sampler is deterministic, so ``S1``, ``ST``
+        and ``S2`` do not change with the seed under ``"saltelli"``.
+    sampler : {"sobol", "saltelli"}
+        Sampling scheme. The default ``"sobol"`` uses SALib's scrambled Sobol'
+        sequence; ``"saltelli"`` reproduces the legacy sampling from the
+        source articles.
     num_resamples : int
         Number of bootstrap resamples used for Sobol' confidence intervals.
     conf_level : float
@@ -211,7 +211,7 @@ class SobolStudy:
         n_samples: int = 2048,
         second_order: bool = True,
         seed: int | None = None,
-        sampler: str = "saltelli",
+        sampler: str = "sobol",
         num_resamples: int = 100,
         conf_level: float = 0.95,
         thresholds: DiagnosisThresholds | None = None,
@@ -737,7 +737,7 @@ class StudyResult:
         return plots.plot_indices(self, ax=ax)
 
     def plot_s2_heatmap(self, ax=None):
-        """Lower-triangular heatmap of pairwise interactions (S2)."""
+        """Symmetric heatmap of pairwise interactions (S2)."""
         from . import plots
 
         return plots.plot_s2_heatmap(self, ax=ax)

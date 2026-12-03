@@ -192,5 +192,6 @@ def test_sobol_indices_own_immutable_arrays_and_names(linear_model):
 
 def test_single_criterion_has_empty_second_order_table():
     result = sobol_analysis(lambda X: X[:, 0], [[0, 1]], ["A"], n_samples=64, seed=42)
+    assert result.sampler == "sobol"
     assert result.s2_pairs().empty
     assert list(result.s2_pairs()) == ["criterion_i", "criterion_j", "S2", "S2_conf", "significant"]

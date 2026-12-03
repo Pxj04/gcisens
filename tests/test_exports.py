@@ -38,6 +38,13 @@ def test_exports_roundtrip(tmp_path, record):
 
     text = record.to_html(tmp_path / "report.html").read_text()
     assert "Discrepancy diagnosis" in text
+    assert "class='kpi-strip'" in text
+    assert 'class="table-wrap"' in text
+    assert "<figure>" in text
+    assert "<figcaption>" in text
+    main_section = text.split("<h2>Weights and Sobol' indices</h2>", 1)[1].split("<h2>", 1)[0]
+    assert "<td>1</td>" in main_section
+    assert "<td>1.0000</td>" not in main_section
     assert "<img" in text
     assert "Plots skipped" not in text
 

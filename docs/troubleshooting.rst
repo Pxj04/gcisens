@@ -64,8 +64,8 @@ Building the study
      - Use 256, 512, 1024, 2048, ...
    * - ``sampler must be one of ('saltelli', 'sobol')``
      - Unknown sampler name.
-     - Use ``"sobol"`` for new studies; ``"saltelli"`` reproduces the
-       articles.
+     - Use ``"sobol"`` (the default) for new studies; ``"saltelli"``
+       reproduces the legacy source articles.
    * - ``AttributeError: 'ESPExpert' object has no attribute
        'make_cvalues_psi'``
      - pymcdm older than 1.4.

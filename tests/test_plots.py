@@ -43,11 +43,25 @@ def test_plot_s2_heatmap(record):
 def test_plot_s2_heatmap_uses_diagnosis_thresholds(record):
     # S2 = 0.08 and 0.02 (conf 0.01) clear the defaults; 0.005 does not.
     # Each pair is drawn twice (symmetric matrix).
-    starred = [t.get_text() for t in record.plot_s2_heatmap().texts if t.get_text().endswith("*")]
+    ax = record.plot_s2_heatmap()
+    starred = [t.get_text() for t in ax.texts if t.get_text().endswith("*")]
     assert sorted(starred) == ["0.020*", "0.020*", "0.080*", "0.080*"]
+    # Colourbar added alongside the heatmap axes.
+    assert len(ax.figure.axes) == 2
+    # Darkest cells use white text for legibility.
+    assert any(t.get_text() == "0.080*" and t.get_color() == "white" for t in ax.texts)
 
     strict = replace(record, thresholds=DiagnosisThresholds(s2_significance_factor=10.0))
     assert not any(t.get_text().endswith("*") for t in strict.plot_s2_heatmap().texts)
+
+
+def test_plot_s2_heatmap_normalises_negative_zero(record):
+    s2 = record.sobol.S2.copy()
+    s2[0, 1] = -1e-6
+    rec = replace(record, sobol=replace(record.sobol, S2=s2))
+    labels = [t.get_text() for t in rec.plot_s2_heatmap().texts]
+    assert "-0.000" not in labels
+    assert "0.000" in labels
 
 
 def test_plot_validation(record):
@@ -127,3 +141,8 @@ def test_plot_surface_callable_model_uses_study_esps():
 
     assert any("ESP" in t.get_text() for t in ax.texts)
     assert ax.get_title() == ""
+
+
+def test_plot_surface_rejects_invalid_slice_point(comet_result):
+    with pytest.raises(ValueError, match="3 finite values"):
+        comet_result.plot_surface(at=[1.0, 2.0])

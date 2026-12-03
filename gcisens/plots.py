@@ -19,7 +19,9 @@ import re
 import textwrap
 
 import numpy as np
+from matplotlib import patheffects
 from matplotlib import pyplot as plt
+from matplotlib.ticker import MaxNLocator
 from pymcdm import visuals as pymcdm_visuals
 
 _GRID = {"alpha": 0.5, "linestyle": "--"}
@@ -111,14 +113,15 @@ def plot_s2_heatmap(result, ax=None, cmap="Greens"):
     """Heatmap of pairwise interaction indices (S2).
 
     Drawn directly with :func:`pymcdm.visuals.correlation_heatmap` on the
-    symmetric S2 matrix; the diagonal (undefined) is blanked and interactions
+    symmetric S2 matrix; the diagonal (undefined) is blanked, cell labels use
+    adaptive dark/light contrast, a colourbar shows the scale, and interactions
     that meet the study's S2 significance thresholds are starred.
     """
     s = result.sobol
     if s.S2 is None:
         raise ValueError("Second-order indices were not computed (second_order=False)")
     if ax is None:
-        _, ax = plt.subplots(figsize=(6.6, 5.6))
+        _, ax = plt.subplots(figsize=(6.8, 5.4))
     names = result.criteria_names
     m = len(names)
 
@@ -133,11 +136,14 @@ def plot_s2_heatmap(result, ax=None, cmap="Greens"):
         labels=names,
         float_fmt="%0.3f",
         cmap=cmap,
-        text_kwargs={"fontsize": 7.5},
+        text_kwargs={"fontsize": 8},
         ax=ax,
     )
 
-    # Post-process the cell texts: blank the diagonal, star significance.
+    image = ax.get_images()[0]
+    ax.figure.colorbar(image, ax=ax, fraction=0.046, pad=0.04, label="$S2$")
+
+    # Post-process the cell texts: blank the diagonal, drop -0.000, adapt contrast, star significance.
     for text in ax.texts:
         j, i = (round(v) for v in text.get_position())
         if i == j:
@@ -145,8 +151,14 @@ def plot_s2_heatmap(result, ax=None, cmap="Greens"):
         else:
             conf = s.S2_conf[min(i, j), max(i, j)]
             val = values[i, j]
+            shown = 0.0 if abs(val) < 0.0005 else val
+            label = f"{shown:0.3f}"
             if result.thresholds.is_s2_significant(val, conf):
-                text.set_text(text.get_text() + "*")
+                label += "*"
+            text.set_text(label)
+            r, g, b, _ = image.to_rgba(val)
+            luminance = 0.299 * r + 0.587 * g + 0.114 * b
+            text.set_color("white" if luminance < 0.5 else "#111111")
 
     ax.set_title("Pairwise interactions ($S2$); * = significant", fontsize=10)
     ax.figure.tight_layout()
@@ -172,16 +184,19 @@ def plot_validation(result, ax=None):
     ax.set_xticks([0, 1], [f"negative (n={len(neg)})", f"positive (n={len(pos)})"])
     ax.annotate(
         f"$\\Delta$ mean = {val.delta_mean:+.4f}",
-        xy=(0.98, 0.02),
+        xy=(0.97, 0.04),
         xycoords="axes fraction",
         ha="right",
+        va="bottom",
         fontsize=9,
+        bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.85, "pad": 2.0},
     )
     ax.set_title(
         "   ".join(f"lift@{int(r.k)}={r.lift:.2f}$\\times$" for r in val.lift.itertuples()),
         fontsize=10,
     )
     ax.set_ylabel("Model score")
+    ax.margins(y=0.08)
     ax.grid(**_GRID)
     ax.set_axisbelow(True)
     ax.figure.tight_layout()
@@ -251,6 +266,8 @@ def plot_surface(
             else adapter.bounds.mean(axis=1)
         )
     at = np.asarray(at, dtype=float).ravel()
+    if at.shape != (m,) or not np.isfinite(at).all():
+        raise ValueError(f"at must contain {m} finite values")
 
     if esps is None:
         esps = adapter.esps
@@ -299,17 +316,21 @@ def plot_surface(
                 esp[ci] + (xhi - xlo) * 0.03,
                 esp[cj],
                 f"$ESP_{{{k}}}$",
-                color="orange",
+                color="#ff9900",
                 fontweight="bold",
-                fontsize=11,
+                fontsize=10.5,
+                zorder=5,
+                path_effects=[
+                    patheffects.withStroke(linewidth=2.2, foreground="#111111", alpha=0.75)
+                ],
             )
 
     ax.set_xlabel(names[ci])
     ax.set_ylabel(names[cj])
     ax.set_xlim(xlo, xhi)
     ax.set_ylim(ylo, yhi)
-    ax.set_xticks(np.linspace(xlo, xhi, 5))
-    ax.set_yticks(np.linspace(ylo, yhi, 5))
+    ax.xaxis.set_major_locator(MaxNLocator(nbins=5))
+    ax.yaxis.set_major_locator(MaxNLocator(nbins=5))
     if m > 2:
         fixed = ", ".join(f"{names[k]}={at[k]:g}" for k in range(m) if k not in idx)
         ax.set_title("\n".join(textwrap.wrap(f"Slice at {fixed}", width=58)), fontsize=8)

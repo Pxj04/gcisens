@@ -157,7 +157,7 @@ def sobol_analysis(
     n_samples: int = 2048,
     second_order: bool = True,
     seed: int | None = None,
-    sampler: str = "saltelli",
+    sampler: str = "sobol",
     num_resamples: int = 100,
     conf_level: float = 0.95,
 ) -> SobolIndices:
@@ -177,12 +177,13 @@ def sobol_analysis(
     second_order : bool
         Whether to estimate pairwise interaction indices (S2).
     seed : int or None
-        Seed for the bootstrap confidence intervals (and for the ``"sobol"``
-        sampler's scrambling). The ``"saltelli"`` sampler itself is
+        Seed for the ``"sobol"`` sampler's scrambling and for the bootstrap
+        confidence intervals. The legacy ``"saltelli"`` sampler itself is
         deterministic.
-    sampler : {"saltelli", "sobol"}
-        ``"saltelli"`` reproduces the sampling used in the source articles;
-        ``"sobol"`` is SALib's current recommended (scrambled) sampler.
+    sampler : {"sobol", "saltelli"}
+        ``"sobol"`` (default) is SALib's current recommended scrambled Sobol'
+        sampler; ``"saltelli"`` reproduces the legacy sampling used in the
+        source articles.
     num_resamples : int
         Number of bootstrap resamples used for confidence intervals.
     conf_level : float
@@ -223,7 +224,14 @@ def sobol_analysis(
             )
             X = saltelli_sample.sample(problem, n_samples, calc_second_order=second_order)
     else:
-        X = sobol_sample.sample(problem, n_samples, calc_second_order=second_order, seed=seed)
+        with warnings.catch_warnings():
+            # validate_n_samples already emits NON_POWER_OF_TWO_WARNING.
+            warnings.filterwarnings(
+                "ignore",
+                message=r".*balance properties of Sobol' points require n to be a power of 2.*",
+                category=UserWarning,
+            )
+            X = sobol_sample.sample(problem, n_samples, calc_second_order=second_order, seed=seed)
 
     Y = np.asarray(score_fn(X), dtype=float).ravel()
     if Y.shape[0] != X.shape[0]:

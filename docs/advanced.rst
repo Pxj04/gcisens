@@ -101,10 +101,13 @@ wrapper does not define the fixed scoring function required by this study.
 Reproduce the existing article case study
 -----------------------------------------
 
+``examples/softwarex_example.py`` provides a concise illustrative example for
+the SoftwareX manuscript, contrasting dual-profile ESP-COMET and ESP-SPOTIS
+under the default scrambled Sobol' sampler (with threshold sweeps, validation,
+300 DPI figures and standalone HTML reports under ``examples/output/softwarex/``).
+
 ``examples/article_esp_comet.py`` reproduces the existing KES 2026 case study.
-It is also a starting example for the planned SoftwareX article. The map below
-describes the current outputs; assign SoftwareX table and figure numbers when
-the manuscript selects its results.
+The map below describes its outputs.
 
 Create the Python 3.11 environment from ``requirements-repro.txt`` using the
 instructions in ``CONTRIBUTING.md``. From the repository root, run:

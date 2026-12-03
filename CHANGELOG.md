@@ -64,7 +64,9 @@ records. Prepare them as a minor release; the published 0.1.3 tag is unchanged.
   article reproduction, release metadata, and a numerical wheel test outside the
   checkout. Publication uses the checked distributions after all jobs pass.
 - A contributor map from each change to its files and checks, plus release and
-  archive instructions. A small synthetic example is in `examples/quickstart.py`.
+  archive instructions. A small synthetic example is in `examples/quickstart.py`
+  and a SoftwareX illustrative example comparing dual-profile ESP-COMET with
+  ESP-SPOTIS is in `examples/softwarex_example.py`.
 
 ### Changed
 
@@ -72,14 +74,22 @@ records. Prepare them as a minor release; the published 0.1.3 tag is unchanged.
   `Comparison`, `esp_comet`, `esp_spotis` and `DiagnosisThresholds`. These are now
   the symbols in `__all__`. Existing explicit imports of helper records and
   pymcdm re-exports still work; import pymcdm classes directly in new code.
-- Use a plain light HTML report and state the source of the weights. Explain
-  that `confirmed transparency` means no discrepancy under the selected rules,
-  not proof of transparency. Category codes and numerical rules are unchanged.
-- Describe custom callables as deterministic, row-independent scoring functions.
-  Clarify COMET regression weights, full-domain conditional local sweeps and
-  dimensionless diagnosis thresholds.
-- Keep `saltelli` as the compatibility default and select it explicitly in article
-  scripts/tests. New examples select `sobol`. Import the legacy sampler lazily.
+- Refine the standalone HTML report layout: put key metrics, diagnosis, main
+  indices and captioned figures first; wrap wide tables for horizontal scrolling;
+  format integer ranks without trailing decimals; and keep configuration
+  summary and JSON metadata at the end.
+- Improve plot readability: add a colourbar, adaptive light/dark cell text and
+  clean zero formatting (`0.000` instead of `-0.000`) in `plot_s2_heatmap()`;
+  use clean tick locators, outlined ESP labels and slice-point validation in
+  `plot_surface()`; inset the mean-difference annotation in `plot_validation()`.
+- Suppress SALib/SciPy's duplicate non-power-of-two warning under `sampler="sobol"`
+  since `gcisens` already emits its own warning.
+- Relax the runtime dependency floor from `numpy>=2.3` to `numpy>=1.26.4` so the
+  library installs cleanly on both NumPy 1.26 and NumPy 2.x; exact KES 2026
+  reproduction remains pinned in `requirements-repro.txt`.
+- Breaking: change the default sampler of `SobolStudy` and `sobol_analysis` from
+  the deprecated `"saltelli"` to `"sobol"` (SALib's scrambled Sobol' sequence).
+  Article reproduction scripts and tests keep explicit `sampler="saltelli"`.
 - Cite the software while the SoftwareX article is unpublished.
 - Breaking: a custom callable now requires `weights=...`. The Sensitivity
   Discrepancy Report checks the weights a model declares (KES 2026, Section
@@ -102,6 +112,10 @@ SobolStudy(score, bounds=bounds, weights=[0.3, 0.7])
 SobolStudy(comet_model)  # weights from the characteristic objects
 sobol_analysis(score, bounds=bounds, criteria_names=["A", "B"])  # Sobol' indices only
 ```
+
+Use explicit `sampler="saltelli"` if you need the legacy deterministic Saltelli
+design from `gcisens <= 0.1.3`; new runs default to `sampler="sobol"` (pass
+`seed=...` for reproducible scrambling and bootstrap intervals).
 
 Use explicit imports instead of relying on helper symbols from wildcard imports:
 

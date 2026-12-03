@@ -105,7 +105,7 @@ model = esp_comet(
 )
 
 result = SobolStudy(
-    model, n_samples=2048, sampler="sobol", seed=42,
+    model, n_samples=2048, seed=42,
 ).run()
 
 result.table()        # weights, S1, ST, ranks, category per criterion
@@ -131,7 +131,7 @@ from gcisens import COMET, ESPExpert, SobolStudy
 expert = ESPExpert(esps=esps, bounds=bounds)
 model = COMET(expert.make_cvalues_psi(), expert)
 result = SobolStudy(
-    model, bounds=bounds, n_samples=2048, sampler="sobol", seed=42,
+    model, bounds=bounds, n_samples=2048, seed=42,
 ).run()
 ```
 
@@ -163,6 +163,9 @@ which needs no dataset. The repository also includes examples based on the bundl
 Attrition dataset (a fictional IBM Watson Analytics sample, ODbL; see
 [`examples/data/README.md`](https://github.com/Pxj04/gcisens/blob/main/examples/data/README.md)):
 
+- [`softwarex_example.py`](https://github.com/Pxj04/gcisens/blob/main/examples/softwarex_example.py) - illustrative
+  SoftwareX example comparing dual-profile ESP-COMET with ESP-SPOTIS, including
+  threshold sweeps, validation, 300 DPI figures and standalone HTML reports.
 - [`article_esp_comet.py`](https://github.com/Pxj04/gcisens/blob/main/examples/article_esp_comet.py) - analyses multiple
   ESP-COMET configurations and generates CSV, LaTeX and HTML reports.
 - [`esp_spotis_demo.py`](https://github.com/Pxj04/gcisens/blob/main/examples/esp_spotis_demo.py) - compares ESP-SPOTIS
@@ -172,8 +175,8 @@ To reproduce the article outputs, install the pinned dependencies from
 [`requirements-repro.txt`](https://github.com/Pxj04/gcisens/blob/main/requirements-repro.txt)
 and run `examples/article_esp_comet.py`. The script saves a reproduction record
 with source and data hashes alongside the reports. It explicitly uses the
-Saltelli sampler to retain the article setup; the quick start above uses the
-Sobol sampler with a fixed seed.
+legacy Saltelli sampler to retain the article setup; new studies default to
+the scrambled Sobol' sampler.
 
 The [advanced guide](https://gcisens.readthedocs.io/en/latest/advanced.html)
 shows local weights, validation, configuration comparison and custom scoring
